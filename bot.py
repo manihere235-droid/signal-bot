@@ -38,3 +38,7 @@ if rsi < 30:
     send_telegram(f"{SYMBOL}: RSI {rsi:.1f} (OVERSOLD)\nPrice: {price}\nPossible BUY zone. Stop loss recent swing low ke neeche.")
 elif rsi > 70:
     send_telegram(f"{SYMBOL}: RSI {rsi:.1f} (OVERBOUGHT)\nPrice: {price}\nPossible SELL zone. Stop loss recent swing high ke upar.")
+
+```python
+send_telegram(f"Test: bot GitHub se chal raha hai. RSI {rsi:.1f}, Price {price}")
+```
