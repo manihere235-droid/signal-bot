@@ -10,7 +10,7 @@ def send_telegram(message):
     requests.post(url, data={"chat_id": CHAT_ID, "text": message}, timeout=15)
 
 def get_closes():
-    url = "https://api.binance.com/api/v3/klines"
+    url = "https://data-api.binance.vision/api/v3/klines"
     params = {"symbol": SYMBOL, "interval": "15m", "limit": 100}
     r = requests.get(url, params=params, timeout=15)
     r.raise_for_status()
