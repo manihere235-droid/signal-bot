@@ -12,7 +12,7 @@ API_KEY = os.environ.get("BINANCE_API_KEY", "")
 API_SECRET = os.environ.get("BINANCE_API_SECRET", "")
 
 SPOT = "https://data-api.binance.vision/api/v3"
-FUT = "https://fapi.binance.com/fapi/v1"
+BYBIT = "https://api.bybit.com/v5/market/kline"
 SPOT_PRIVATE = "https://api.binance.com/api/v3"
 
 TOP_N = 30
@@ -20,6 +20,7 @@ MIN_SCORE = 3
 COOLDOWN_HOURS = 4
 RISK_PERCENT = 1.0
 MAX_LEVERAGE = 3
+DEFAULT_BALANCE = 100.0
 STATE_FILE = "state.json"
 
 STABLES = {"USDC", "FDUSD", "TUSD", "USDP", "DAI", "EUR", "USDE", "XUSD", "BUSD", "AEUR"}
@@ -81,6 +82,24 @@ def get_df(base_url, symbol):
     )
     r.raise_for_status()
     df = pd.DataFrame(r.json()).iloc[:, :6]
+    df.columns = ["t", "open", "high", "low", "close", "volume"]
+    for c in ["open", "high", "low", "close", "volume"]:
+        df[c] = df[c].astype(float)
+    return df
+
+
+def get_df_bybit(symbol):
+    r = requests.get(
+        BYBIT,
+        params={"category": "linear", "symbol": symbol, "interval": "15", "limit": 250},
+        timeout=20,
+    )
+    r.raise_for_status()
+    data = r.json()
+    if data.get("retCode") != 0 or not data["result"]["list"]:
+        raise ValueError(f"bybit no data {symbol}")
+    rows = list(reversed(data["result"]["list"]))
+    df = pd.DataFrame(rows).iloc[:, :6]
     df.columns = ["t", "open", "high", "low", "close", "volume"]
     for c in ["open", "high", "low", "close", "volume"]:
         df[c] = df[c].astype(float)
@@ -164,8 +183,10 @@ def build_signal(df):
 
 
 def size_text(sig, balance, leverage_cap):
+    note = ""
     if balance is None or balance <= 0:
-        return "Position size: balance nahi mila, apne hisaab se chhota size rakho."
+        balance = DEFAULT_BALANCE
+        note = f"\n(Maan liya ke balance {DEFAULT_BALANCE:.0f} USDT hai. Apna asli balance ho to risk usi hisaab se badlo.)"
     risk_usd = balance * RISK_PERCENT / 100
     dist = abs(sig["price"] - sig["sl"])
     if dist <= 0:
@@ -178,6 +199,7 @@ def size_text(sig, balance, leverage_cap):
         f"Risk: {RISK_PERCENT}% = {risk_usd:.2f} USDT\n"
         f"Position size: {qty:.6g} coin (~{notional:.2f} USDT)\n"
         f"Leverage: {lev}x, margin ~{margin:.2f} USDT"
+        + note
     )
 
 
@@ -244,7 +266,7 @@ def main():
 
         if fut_ok:
             try:
-                fsig = build_signal(add_indicators(get_df(FUT, symbol)))
+                fsig = build_signal(add_indicators(get_df_bybit(symbol)))
             except Exception as e:
                 print(f"{symbol} futures error: {e}")
                 fsig = None
@@ -266,7 +288,7 @@ def main():
     if not results:
         print("Abhi koi mazboot signal nahi.")
     if not fut_ok:
-        print("Futures data block hai (451/403).")
+        print("Futures data block hai (Bybit 451/403).")
 
     save_state(state)
 
