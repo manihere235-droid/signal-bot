@@ -266,7 +266,7 @@ def main():
 
         if fut_ok:
             try:
-                fsig = build_signal(add_indicators(get_df_bybit(symbol)))
+                fsig = build_signal(add_indicators(get_df(SPOT, symbol)))
             except Exception as e:
                 print(f"{symbol} futures error: {e}")
                 fsig = None
